@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agent Theater</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0d">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Theater">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/phone.css">
+</head>
+<body>
+<header id="top">
+  <div class="row1">
+    <span id="conn" class="conn"><i></i><span>Connecting</span></span>
+    <span class="grow"></span>
+    <span id="spend" class="pill" hidden></span>
+    <button id="sound" class="btn" type="button" aria-pressed="false"></button>
+  </div>
+  <div id="meters" class="meters"></div>
+</header>
+
+<main id="pane-live">
+  <section id="needs" hidden aria-label="Needs you"></section>
+  <h2 class="sect" id="sess-h">Sessions</h2>
+  <ul id="list" class="list"></ul>
+</main>
+
+<main id="pane-alerts" hidden>
+  <h2 class="sect">Alerts</h2>
+  <ul id="alert-list" class="list"></ul>
+</main>
+
+<main id="pane-history" hidden>
+  <div class="search"><input id="q" type="search" placeholder="Search history" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search history"></div>
+  <div id="hist-list"></div>
+</main>
+
+<nav id="tabs" role="tablist" aria-label="Views">
+  <button type="button" role="tab" data-tab="live" aria-selected="true"></button>
+  <button type="button" role="tab" data-tab="alerts" aria-selected="false"></button>
+  <button type="button" role="tab" data-tab="history" aria-selected="false"></button>
+</nav>
+
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Session detail" hidden>
+  <div class="sbar"><button id="sheet-back" class="btn" type="button">Back</button><div id="sheet-title" class="t"></div></div>
+  <div id="sheet-body" class="sbody"></div>
+</div>
+
+<div id="lb" role="dialog" aria-modal="true" aria-label="Full screen" hidden>
+  <div class="lbbar">
+    <button id="lb-prev" class="btn" type="button" aria-label="Previous">&lsaquo;</button>
+    <button id="lb-next" class="btn" type="button" aria-label="Next">&rsaquo;</button>
+    <div id="lb-name" class="t"></div>
+    <button id="lb-close" class="btn" type="button">Close</button>
+  </div>
+  <div id="lb-stage"></div>
+</div>
+
+<script src="/static/phone.js"></script>
+</body>
+</html>

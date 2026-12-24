@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.tmp/
+.webview/
+.edge-profile/
+cache/
+config.json
+tests/**/shots/
+node_modules/

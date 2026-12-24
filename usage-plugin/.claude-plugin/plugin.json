@@ -1,0 +1,6 @@
+{
+  "name": "agent-theater-usage",
+  "version": "0.1.0",
+  "description": "Writes each session's context window, plan limits (5-hour and weekly) and cost to ~/.claude/agent-theater/usage/<session>.json for the Agent Theater app. Draws nothing.",
+  "author": { "name": "V3rseFX" }
+}

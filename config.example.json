@@ -1,0 +1,11 @@
+{
+  "port": 8765,
+  "autostart": true,
+  "extra_watch_dirs": [],
+  "poll_seconds": 2.0,
+  "app_cards": [],
+  "apps_off_limits": [],
+  "alerts": { "sound": true, "toast": true, "done_min_seconds": 60, "ntfy_topic": "", "ntfy_detail": false },
+  "history_days": 30,
+  "phone": { "enabled": false, "port": 8766, "hosts": [] }
+}

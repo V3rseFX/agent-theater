@@ -1,0 +1,6 @@
+{
+  "name": "agent-theater",
+  "owner": { "name": "V3rseFX" },
+  "description": "Usage numbers for the Agent Theater app",
+  "plugins": [{ "name": "agent-theater-usage", "source": "./usage-plugin" }]
+}

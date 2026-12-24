@@ -1,0 +1,13 @@
+{
+  "id": "agent-theater",
+  "name": "Agent Theater",
+  "family": "Agents",
+  "kind": "window",
+  "blurb": "Shows every open Claude Code session and the pictures, video and sound its agents make.",
+  "port": 8765,
+  "actions": [
+    {"name": "List every open session", "how": "GET /api/state"},
+    {"name": "List your programs", "how": "GET /api/apps"},
+    {"name": "Start, stop or open a program", "how": "POST /api/apps/start, /api/apps/stop or /api/apps/open with {\"id\": the card id}"}
+  ]
+}

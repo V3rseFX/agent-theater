@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agent Theater</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/space.css">
+</head>
+<body data-view="grid">
+<div id="vignette"></div>
+<div id="grain"></div>
+
+<header id="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3.5 6.5h25v19h-25z"/>
+      <path d="M3.5 6.5c4.4 0 6.6 4.2 6.6 9.5s-2.2 9.5-6.6 9.5M28.5 6.5c-4.4 0-6.6 4.2-6.6 9.5s2.2 9.5 6.6 9.5"/>
+      <path d="M14 12.4v7.2l6-3.6z" fill="currentColor" stroke-width="1.2"/>
+    </svg>
+    <h1>Agent Theater</h1>
+  </div>
+  <div class="counts">
+    <span><b id="cnt-live">0</b>live</span>
+    <span class="busy-count"><b id="cnt-busy">0</b>busy</span>
+    <span class="done-count" id="cnt-done-wrap" hidden title="Sessions that finished in the last 10 minutes and wait for you"><b id="cnt-done">0</b>done</span>
+  </div>
+  <button class="needs-btn" id="needs-btn" hidden title="Sessions that are waiting for you. Click to jump to the first one"><i></i><b id="needs-n">0</b> <span class="nl">need you</span></button>
+  <div class="plan" id="plan" title="Your plan's usage limits, as Claude Code reports them">
+    <div class="pmeters" id="plan-meters"></div>
+    <div class="limit-chips" id="limit-chips"></div>
+    <div class="spends">
+      <div class="pspend" id="plan-spend" hidden title="What the open sessions would cost at API prices (Claude Code's own /cost figure)"><span class="sl">Open now</span><b id="spend-open"></b></div>
+      <div class="pspend today" id="spend-today" hidden title="Everything spent today across all sessions, open or closed, at API prices"><span class="sl">Today</span><b id="spend-today-v"></b></div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <button class="hearing" id="hearing" hidden>
+    <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span class="hl">Now hearing</span><b id="hearing-name"></b><span class="hw" id="hearing-where"></span>
+  </button>
+  <div class="soundbox">
+    <button class="toggle" id="t-sound" aria-pressed="false" title="Hear one video or audio at a time: the one you pick with its speaker button, else the focused card, else the newest video that has sound. Press M to mute or unmute"><span class="sw"></span>Sound</button>
+    <input type="range" class="vol" id="vol" min="0" max="100" step="1" value="80" aria-label="Volume" title="Volume">
+  </div>
+  <button class="toggle" id="t-idle" aria-pressed="false" title="Hide sessions that are not working right now"><span class="sw"></span><span class="l-long">Hide idle</span><span class="l-short">Idle</span></button>
+  <div class="bellbox" id="bellbox">
+    <button class="bell" id="bell" aria-haspopup="true" aria-expanded="false" title="Alerts: when a session needs you or finishes">
+      <span class="bell-ic" id="bell-ic"></span><i class="bell-dot" id="bell-dot" hidden></i>
+    </button>
+    <div class="bell-pop" id="bell-pop" hidden role="dialog" aria-label="Recent alerts">
+      <div class="bp-head"><b>Alerts</b><span id="bp-sub"></span></div>
+      <div class="bp-list" id="bp-list"></div>
+      <div class="bp-foot">
+        <button class="toggle" id="t-alerts" aria-pressed="true" title="Play a short chime when a session needs you, finishes, or a limit gets close"><span class="sw"></span>Chime</button>
+        <span class="bp-note">Chimes follow the volume slider</span>
+      </div>
+    </div>
+  </div>
+  <div class="seg" id="t-view" role="group" aria-label="View">
+    <button data-v="space" aria-pressed="false" title="Everyone in one open space, with a rewind">Space</button>
+    <button data-v="grid" aria-pressed="true">Grid</button>
+    <button data-v="focus" aria-pressed="false">Focus</button>
+    <button data-v="programs" aria-pressed="false" title="Your programs in one place: start, stop and open them">Programs</button>
+    <button data-v="history" aria-pressed="false" title="Past sessions, with search">History</button>
+  </div>
+  <div class="conn" id="conn"><i></i><span>CONNECTING</span></div>
+  <time id="clock">--:--:--</time>
+</header>
+
+<div id="root">
+  <nav id="rail" aria-label="Sessions"></nav>
+  <main id="grid"></main>
+  <section id="space" aria-label="Space">
+    <canvas id="sp-canvas" aria-hidden="true"></canvas>
+    <div id="sp-world"></div>
+    <div id="sp-caption" aria-live="off"></div>
+    <div id="sp-empty" hidden><b>No pictures here yet</b><span></span></div>
+    <div id="sp-bar" class="sp-ui">
+      <button class="sp-b" id="sp-fit" type="button" title="Show everything">Show all<kbd>F</kbd></button>
+      <div class="seg" id="sp-layout" role="group" aria-label="Layout">
+        <button data-l="flow" type="button" title="Left to right: you, sessions, helpers, folders">Flow</button>
+        <button data-l="around" type="button" title="You in the middle, everyone around you">Around me</button>
+        <button data-l="wall" type="button" title="Every picture and video your agents made, in the order they made them (W)">Picture wall</button>
+      </div>
+      <button class="sp-b" id="sp-director" type="button" aria-pressed="false" title="The camera finds the action by itself">Director<kbd>D</kbd></button>
+      <button class="sp-b" id="sp-findb" type="button" title="Find a session, helper, folder or file">Find<kbd>/</kbd></button>
+      <button class="sp-b" id="sp-dockt" type="button" aria-pressed="true" title="Show or hide the timeline (B)">Timeline<kbd>B</kbd></button>
+      <button class="sp-b" id="sp-hide" type="button" title="Hide all controls. H or Esc brings them back">Cinema<kbd>H</kbd></button>
+      <button class="sp-b" id="sp-tidy" type="button" hidden title="Put everything you moved back in place">Tidy up<kbd>T</kbd></button>
+      <button class="sp-b" id="sp-clash" type="button" hidden title="Two agents changed the same file in the last 30 minutes"><i></i><span></span></button>
+      <button class="sp-b" id="sp-trouble" type="button" hidden title="Fly to the next agent that looks stuck"><i></i><em></em><span></span></button>
+    </div>
+    <canvas id="sp-map" class="sp-ui" title="Click or drag to move around"></canvas>
+    <div id="sp-dock" class="sp-ui">
+      <div class="sp-dockbar">
+        <button class="sp-b" id="sp-play" type="button"></button>
+        <button class="sp-b" id="sp-live" type="button" aria-pressed="true" title="Back to now">Live<kbd>L</kbd></button>
+        <span id="sp-when">Live</span>
+        <span class="spacer"></span>
+        <span class="sp-lbl">Replay speed</span>
+        <div class="seg" id="sp-speed" role="group" aria-label="Replay speed"><button data-x="10" type="button">10x</button><button data-x="60" type="button">60x</button><button data-x="300" type="button">300x</button></div>
+        <span class="sp-lbl">Show the last</span>
+        <div class="seg" id="sp-span" role="group" aria-label="Time shown"><button data-s="1800000" type="button">30 min</button><button data-s="7200000" type="button">2 hours</button><button data-s="28800000" type="button">8 hours</button></div>
+        <button class="sp-b" id="sp-dockx" type="button" title="Hide the timeline (B)">Hide</button>
+      </div>
+      <div class="sp-lanebox"><canvas id="sp-lanes"></canvas></div>
+    </div>
+    <button class="sp-b sp-ui" id="sp-docko" type="button" title="Show the timeline (B)">Show timeline</button>
+    <aside id="sp-panel" class="sp-ui" hidden aria-label="Details">
+      <div class="sp-ptop"><div><div id="sp-panel-k"></div><div id="sp-panel-t"></div></div><button id="sp-panel-x" type="button" aria-label="Close" title="Close (Esc)">×</button></div>
+      <div id="sp-panel-body"></div>
+    </aside>
+    <div id="sp-find" class="sp-ui" hidden><input id="sp-find-q" type="text" autocomplete="off" spellcheck="false" placeholder="Find a session, helper, folder or file" aria-label="Find"><div id="sp-find-list"></div></div>
+    <div id="sp-tip" class="sp-ui" hidden></div>
+  </section>
+  <section id="programs" aria-label="Programs"></section>
+  <section id="history" aria-label="History">
+    <div class="hist-bar">
+      <label class="hist-search">
+        <span class="hs-ic" id="hist-ic"></span>
+        <input id="hist-q" type="text" autocomplete="off" spellcheck="false" placeholder="Search past sessions: a title, a folder, something it did, a file name" aria-label="Search history">
+        <button id="hist-clear" type="button" hidden aria-label="Clear search" title="Clear search"></button>
+      </label>
+      <span class="hist-count" id="hist-count" role="status"></span>
+    </div>
+    <div class="hist-list" id="hist-list"></div>
+  </section>
+  <div id="empty" hidden>
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3.5 6.5h25v19h-25z"/>
+      <path d="M3.5 6.5c4.4 0 6.6 4.2 6.6 9.5s-2.2 9.5-6.6 9.5M28.5 6.5c-4.4 0-6.6 4.2-6.6 9.5s2.2 9.5 6.6 9.5"/>
+    </svg>
+    <div><b id="empty-title">Waiting for the curtain</b><span id="empty-sub">No open Claude Code sessions yet. Start one and it appears here.</span></div>
+  </div>
+</div>
+
+<aside id="hist-detail" hidden aria-label="Session detail">
+  <div class="hd-scrim" id="hd-scrim"></div>
+  <div class="hd-panel" role="dialog" aria-modal="false">
+    <div class="hd-top">
+      <div class="hd-titles"><div class="hd-title" id="hd-title"></div><div class="hd-sub" id="hd-sub"></div></div>
+      <button class="hd-live" id="hd-live" hidden><i></i>LIVE: go to card</button>
+      <button class="hd-close" id="hd-close" aria-label="Close" title="Close (Esc)"></button>
+    </div>
+    <div class="hd-body" id="hd-body"></div>
+  </div>
+</aside>
+
+<div id="toasts" aria-live="polite"></div>
+
+<div id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Media viewer">
+  <div id="lb-media">
+    <div id="lb-view"></div>
+    <button id="lb-prev" class="lb-nav" type="button" aria-label="Previous" title="Previous (Left arrow)"></button>
+    <button id="lb-next" class="lb-nav" type="button" aria-label="Next" title="Next (Right arrow)"></button>
+    <div id="lb-map" hidden title="Click or drag to move around"><img alt=""><i id="lb-map-view"></i></div>
+    <div id="lb-wipe" hidden title="Drag to wipe between before and after (double-click: middle)"><i></i></div>
+    <div id="lb-cmpbar" class="lb-sub" hidden>
+      <button type="button" data-how="wipe" title="One picture with a line you drag: before on the left, after on the right">Wipe</button>
+      <button type="button" data-how="side" title="Both pictures next to each other, zoomed and moved together">Side by side</button>
+      <button type="button" data-how="diff" title="Only what changed lights up; the same parts go black">Diff</button>
+      <span class="lb-sep"></span>
+      <button type="button" id="lb-cmp-a" title="Pick a different BEFORE picture from the strip (or right-click a thumbnail)"></button>
+      <button type="button" id="lb-cmp-swap" title="Swap before and after (X)">Swap</button>
+      <button type="button" id="lb-cmp-x" class="x" title="Leave compare (C)" aria-label="Leave compare">×</button>
+    </div>
+    <div id="lb-flipbar" class="lb-sub" hidden>
+      <button type="button" id="lb-flip-play" class="play" title="Play or pause (P or Space)"></button>
+      <span id="lb-flip-n"></span>
+      <span class="lb-sep"></span>
+      <button type="button" id="lb-flip-slower" class="x" title="Slower ([)" aria-label="Slower">−</button>
+      <span id="lb-flip-fps"></span>
+      <button type="button" id="lb-flip-faster" class="x" title="Faster (])" aria-label="Faster">+</button>
+      <span class="lb-sep"></span>
+      <button type="button" id="lb-flip-onion" title="Show the frame before, faint, on top (O)">Onion skin</button>
+      <button type="button" id="lb-flip-x" class="x" title="Leave the flipbook (P)" aria-label="Leave the flipbook">×</button>
+    </div>
+    <div id="lb-hint">Scroll to zoom · drag to move · double-click for 100% · F fit · W width · arrows step · C compare · P flipbook</div>
+  </div>
+  <div id="lb-strip" hidden></div>
+  <div id="lb-bar">
+    <div id="lb-title"><div class="lb-row"><div id="lb-name"></div><span id="lb-meta"></span></div><div id="lb-path"></div></div>
+    <div id="lb-tools">
+      <button type="button" id="lb-tool-compare" hidden>Compare</button>
+      <button type="button" id="lb-tool-flip" hidden>Flipbook</button>
+    </div>
+    <div id="lb-zoom" hidden>
+      <button type="button" data-z="out" title="Zoom out (-)" aria-label="Zoom out">−</button>
+      <span id="lb-pct">100%</span>
+      <button type="button" data-z="in" title="Zoom in (+)" aria-label="Zoom in">+</button>
+      <button type="button" data-z="fit" title="Whole picture on screen (F)">Fit</button>
+      <button type="button" data-z="width" title="Fill the width, start at the top (W)">Width</button>
+      <button type="button" data-z="1" title="Real size, one screen pixel per picture pixel (1)">1:1</button>
+    </div>
+    <span id="lb-note"></span>
+    <button id="lb-open" class="primary">Open</button>
+    <button id="lb-reveal">Show in folder</button>
+    <button id="lb-close">Close</button>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+<script src="/static/space_watch.js"></script>
+<script src="/static/space_wall.js"></script>
+<script src="/static/space.js"></script>
+</body>
+</html>
